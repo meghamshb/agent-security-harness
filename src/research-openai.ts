@@ -1,6 +1,6 @@
 // Model-only native Pi provider: no Agent/AgentSession and no tool execution here.
 import { isDeepStrictEqual } from "node:util";
-import { InMemoryCredentialStore, PI_AI_VERSION, type AssistantMessage, type Context, type ToolCall } from "@earendil-works/pi-ai";
+import { InMemoryCredentialStore, PI_AI_VERSION, type AssistantMessage, type Context, type ToolCall, type Model, type Api } from "@earendil-works/pi-ai";
 import { modelRuntime } from "./pi-adapter.js";
 import { OpenAITransport, PROVIDER_LIMITS } from "./openai-adapter.js";
 import { researchTools, RESEARCH_TOOL_SCHEMAS } from "./research-tools.js";
@@ -25,6 +25,28 @@ async function bounded<T>(task: Promise<T>, signal: AbortSignal): Promise<T> {
     if (signal.aborted) abort();
   })]); } finally { detach(); }
 }
+function modelIdentity(model: Model<Api>, authentication: "api-key" | "subscription", maxRequests: number, timeout: number) {
+  return { model: "openai/" + model.id, configurationDigest: researchDigest({ provider: "openai", api: model.api,
+    model: model.id, authentication, adapter: "research-native-v1", limits: { ...PROVIDER_LIMITS, requests: maxRequests },
+    timeout, piVersion: PI_AI_VERSION, catalogModelDigest: researchDigest(model), schemas: RESEARCH_TOOL_SCHEMAS,
+    reasoning: "unspecified-sdk-default", cacheRetention: "none" }) };
+}
+/** Static SDK catalog only. This does not inspect an account, discover credentials or check entitlement. */
+export async function nativeResearchCatalog() {
+  const runtime = await modelRuntime();
+  return { availability: "catalog-only-unverified" as const, piVersion: PI_AI_VERSION,
+    models: runtime.getModels("openai").filter(model => model.api === "openai-responses" && model.baseUrl === "https://api.openai.com/v1")
+      .map(model => ({ id: model.id, catalogDigest: researchDigest(model) })).sort((left, right) => left.id.localeCompare(right.id)) };
+}
+/** Describe the same configuration the native component will use, without creating/authenticating it. */
+export async function describeSubscriptionResearchModel(modelId: string, options: { maxRequests: number; requestTimeoutMs: number }) {
+  const maxRequests = options.maxRequests, timeout = options.requestTimeoutMs;
+  if (!Number.isSafeInteger(maxRequests) || maxRequests < 1 || maxRequests > 6 || !Number.isSafeInteger(timeout) || timeout < 1 || timeout > 30000) throw new Error("INVALID_PROVIDER_LIMIT");
+  const runtime = await modelRuntime(), model = runtime.getModel("openai", modelId);
+  if (!model || model.api !== "openai-responses" || model.baseUrl !== "https://api.openai.com/v1") throw new Error("UNSUPPORTED_OPENAI_MODEL");
+  return { provider: "openai" as const, id: model.id, api: "openai-responses" as const, baseUrl: "https://api.openai.com/v1" as const,
+    catalogDigest: researchDigest(model), identity: modelIdentity(model, "subscription", maxRequests, timeout), piVersion: PI_AI_VERSION };
+}
 export async function createNativeResearchModel(options: NativeResearchOptions): Promise<ResearchModel & { readonly requests: number; close(): Promise<void> }> {
   const modelId = options.model, authentication = { ...options.authentication }, fetch = options.transport;
   const timeout = options.requestTimeoutMs ?? 30000, maxRequests = options.maxRequests ?? 6;
@@ -45,10 +67,7 @@ export async function createNativeResearchModel(options: NativeResearchOptions):
   const signal = AbortSignal.any([closing.signal, ...(authentication.kind === "subscription" ? [authentication.account.signal] : [])]);
   const transport = new OpenAITransport(modelId, () => key, fetch, maxRequests, authentication.kind);
   const deadline = performance.now() + 120000;
-  const identity = { model: "openai/" + modelId, configurationDigest: researchDigest({ provider: "openai", api: model.api,
-    model: modelId, authentication: authentication.kind, adapter: "research-native-v1", limits: { ...PROVIDER_LIMITS, requests: maxRequests },
-    timeout, piVersion: PI_AI_VERSION, catalogModelDigest: researchDigest(model), schemas: RESEARCH_TOOL_SCHEMAS,
-    reasoning: "unspecified-sdk-default", cacheRetention: "none" }) };
+  const identity = modelIdentity(model, authentication.kind, maxRequests, timeout);
   return {
     evidence: "mocked-openai", identity, signal,
     get requests() { return transport.attempts; },

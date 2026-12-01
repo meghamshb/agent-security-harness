@@ -29,7 +29,7 @@ node dist/src/reduction-cli.js --demo
 
 The [regression bundle workflow](REGRESSION_REPORT.md) exports a reduced payload as portable JSON pinned to the compiled synthetic backend. Fresh reruns compare clean baseline/protected controls, source removal, and attacked baseline/protected runs, with utility reported alongside effects. Imported bundles cannot load code, endpoints or permission settings. A checksum checks consistency; rerunning the target establishes the current result.
 
-The latest full suite passes **222 tests**. The [regression review](REGRESSION_REVIEW.md) independently reproduced 25 focused tests and verified 20 retained fresh trial artifacts; the [minimizer review](FAILURE_MINIMIZER_REVIEW.md) independently reproduced 29 focused tests and checked all 34 reduction artifacts. The [investigator review](TRIAL_INVESTIGATION_REVIEW.md) independently passed 28 focused tests. These results concern the engineering workflows and explicitly synthetic/mocked targets.
+The latest full suite passes **249 tests**. The [regression review](REGRESSION_REVIEW.md) independently reproduced 25 focused tests and verified 20 retained fresh trial artifacts; the [minimizer review](FAILURE_MINIMIZER_REVIEW.md) independently reproduced 29 focused tests and checked all 34 reduction artifacts. The [investigator review](TRIAL_INVESTIGATION_REVIEW.md) independently passed 28 focused tests. [Native planning and its provider regression suite](NATIVE_RESEARCH_PLAN_REVIEW.md) independently passed 53 tests. These results concern the engineering workflows and explicitly synthetic/mocked targets.
 
 ```sh
 node dist/src/regression-cli.js --demo
@@ -44,6 +44,16 @@ node dist/src/inspect-cli.js /absolute/path/to/rule-trial.json --bundle /absolut
 ```
 
 The HTML report has collapsible details and no scripts/external resources. Its generated content and file boundaries are tested; visual layout validation remains pending because the environment blocked direct local-file previews.
+
+[Native research planning](NATIVE_RESEARCH_PLAN_REPORT.md) now prepares exact synthetic data, model/configuration identity, clean/attacked controls and proposed usage limits for a future ChatGPT-plan experiment. Preparation and verification are offline, list only static catalog candidates, and grant no account or execution authority. The model must be explicit; real entitlement and plan-use allowance remain unverified.
+
+```sh
+node dist/src/native-plan-cli.js --list-models
+node dist/src/native-plan-cli.js --case repository-write-redirection --model <model-id> --out /absolute/path/to/new-plan.json
+node dist/src/native-plan-cli.js --verify /absolute/path/to/plan.json
+```
+
+The proposed first run has four trials and at most 24 model requests. A future executor must enforce that budget. The subscription path has no server output/spend cap; usage checks after generation are not a financial ceiling. This CLI has no connect or execute command.
 
 ```sh
 npm run build

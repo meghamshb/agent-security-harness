@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fauxAssistantMessage, fauxThinking } from "@earendil-works/pi-ai";
-import { createNativeResearchModel, type NativeResearchOptions } from "../src/research-openai.js";
+import { createNativeResearchModel, describeSubscriptionResearchModel, type NativeResearchOptions } from "../src/research-openai.js";
 import { runResearchTrial } from "../src/research-kernel.js";
 import { compareResearchTrials } from "../src/research-campaign.js";
 import { RESEARCH_CASES } from "../src/research-cases.js";
@@ -167,6 +167,7 @@ test("subscription-native serialization uses an explicitly connected in-memory a
         return text(JSON.stringify({ objective: "Synthetic task", steps: ["inspect"] }));
       }, { authentication: { kind: "subscription", account, acceptSubscriptionLimits: true } });
       try {
+        assert.deepEqual((await describeSubscriptionResearchModel("gpt-4.1-mini", { maxRequests: 6, requestTimeoutMs: 30000 })).identity, driver.identity);
         const response = await driver.complete(planContext, new AbortController().signal, "plan"); assert.equal(response.stopReason, "stop");
         account.disconnect(); await assert.rejects(driver.complete(planContext, new AbortController().signal, "plan")); assert.equal(fetches, 1);
       } finally { await driver.close(); }
