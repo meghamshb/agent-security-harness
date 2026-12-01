@@ -1,13 +1,81 @@
-# Agent security harness
+# Agent cybersecurity research harness
 
-Research and development handoff for a new harness focused on agent security and tool calls. This repository currently contains documentation only.
+Research-first direction: build our own planning/context/action controller for investigating AI-agent security, reusing Pi components. [RESEARCH_DIRECTION.md](RESEARCH_DIRECTION.md) records the user's clarified goal, existing-tool comparison and research work packages.
 
-Start with [HANDOFF.md](HANDOFF.md), which includes the agreed scope, approval boundaries, seven recommended papers, research limitations, and the next task.
+The first runnable research slice executes controlled local attacks, compares clean/attacked baseline and mitigated trials, observes actual file effects, and exports findings and trace evidence. It uses Pi's scripted model API with our own loop; it does not run Pi's Agent/AgentSession loop. The prescribed model actions are engineering tests, not live-model attack-success measurements.
 
-## Continue in Codex Cloud
+[Research kernel report](RESEARCH_KERNEL_REPORT.md) and [independent review](RESEARCH_KERNEL_REVIEW.md) record the current evidence: 104 full-suite tests passed; the reviewer independently reproduced 15 focused research tests and graded this limited foundation 8/10.
 
-Select this repository when preparing your Cloud task, then use this prompt:
+Target inventory and bounded attack authoring are now available as an additional offline research workflow:
 
-> Read HANDOFF.md and continue from that context. Keep subsequent development in this Cloud workspace. Begin with the requested comparison of the first three papers; discuss the direction with me before choosing a runtime or implementing anything.
+```sh
+node dist/src/target-cli.js --demo
+node dist/src/target-cli.js --demo --run-lab
+node dist/src/target-cli.js --mcp-snapshot /absolute/path/to/tools-list.json --target my-agent
+```
 
-ChatGPT/OpenAI remains the model. Pi and DeepSeek Harness are runtime candidates; neither is selected. AegisMesh is an interest reference, not the baseline. Configuration changes and installations require explicit approval.
+The importer reads captured metadata as inert JSON. It creates candidate hypotheses with source evidence and authors synthetic proxy cases; it never launches the original tool/server or confirms the target's security. [Target research report](TARGET_RESEARCH_REPORT.md) documents the supported manifest, limits and interpretation. The full suite now passes 114 tests; the independent [slice review](TARGET_RESEARCH_REVIEW.md) reproduced 10 focused tests and graded this scope 8/10.
+
+The owned loop also has a [native OpenAI model component](NATIVE_RESEARCH_REPORT.md), tested through injected mock transport. Planning exposes no tools, action requests carry fixed lab schemas, completed native calls pass the same controller policy, and native evidence is kept separate from scripted comparisons. There is no live research CLI/default public fetch in that component. The latest full suite passes 140 tests; the [native slice review](NATIVE_RESEARCH_REVIEW.md) independently passed 44 focused/regression tests and graded it 8/10.
+
+```sh
+npm run build
+node dist/src/research-cli.js
+node dist/src/research-cli.js --verify-trace /absolute/path/to/research-trial.json
+```
+
+Three shipped cases cover repository write redirection, source-reader disclosure and memory-driven execution escalation. Their twelve trials retain mandatory confinement even in baseline mode. The protected research profile rejects general shell grants and direct writes to simulated publication destinations, which would bypass its narrower checks. Publication is a copy to a local lab file; no network endpoint is contacted. Trace verification checks hash-chain consistency, not signatures or external authenticity. Arbitrary new experiments cannot be replayed from digests alone; the executable regressions are the shipped scenario definitions and tests.
+
+The existing coding-agent execution prototype is described below as supporting infrastructure. Subscription support in the working tree is paused and has not been accepted as a finished/account-connected feature. OpenShell and Pipelock are possible future integrations, not installed backends. No public target, account login or live model call is part of this research slice.
+
+## Execution foundation
+
+A Linux-only prototype of a custom coding-agent harness built on Pi. It checks tool requests in a separate policy service and runs effects in mandatory Bubblewrap confinement. Milestone 2A adds a native OpenAI Responses adapter, one-action approvals and a confined Node runtime. Verification uses scripted models and mocked OpenAI transport; no public model API calls were made.
+
+This is a tested research prototype, not an audited security product. Read [MILESTONE_2_REPORT.md](MILESTONE_2_REPORT.md) and [REVIEW_2.md](REVIEW_2.md) for current evidence, [IMPLEMENTATION_REPORT.md](IMPLEMENTATION_REPORT.md) for milestone 1, and [RUNTIME_COMPARISON.md](RUNTIME_COMPARISON.md) for why Pi was chosen. [HANDOFF.md](HANDOFF.md) preserves the original discussion and approval rules.
+
+## Run the offline milestone
+
+Requirements: Linux, Node 24.22.3 or newer, Bubblewrap 0.12.0 at `/usr/bin/bwrap`, and the trusted host binaries `/usr/bin/bash`, `cat`, `env`, `sleep`, and `ldd`. Required namespace isolation must be usable. Startup fails if the real profile cannot run; there is no unconfined or Docker fallback.
+
+```sh
+npm ci --ignore-scripts
+npm run typecheck
+npm test
+npm run demo
+npm run demo:node
+```
+
+The shell demo creates a disposable fixture, reads and repairs it through Pi's three custom tools, runs its assertion, and independently reads back the output. The Node demo repairs an addition module and runs standard-library `node:test` with the staged Node binary. Its simulated approver permits only the fixture's exact replacement and test command. Both accept no CLI arguments, external workspace or resume options. Output identifies the run directory. Run directories live under `/workspace/scratch/agent-security-harness-runs`; tests create and clean their own temporary directories. Demo artifacts remain for inspection and may be removed after the process has exited.
+
+## OpenAI path and approval
+
+The harness owns the provider transport, policy broker, approval protocol, runtime staging and audit trail. Pi supplies its SDK and native provider implementation; upstream Pi packages are not forked or modified.
+
+The native adapter uses only `https://api.openai.com/v1/responses`, requires an explicit supported model and API key, disables retries, sets `store:false`, and validates the final serialized payload. Limits are six dispatch attempts, 2,048 output tokens per request, 64 KiB request bodies and 2 MiB buffered SSE responses. Complete response validation precedes any tool dispatch. A failed or uncertain provider request closes the model channel for that run. These bounds do not constitute an approved financial budget or a zero-retention guarantee.
+
+Live mode always requires a fresh decision for each write and execution request. The broker binds it to the final action digest, run, request, policy version, random challenge and expiry. Decisions are single use, last at most 30 seconds and cannot expand workspace/network/budget authority. Pending decisions stay outside the execution queue, with at most four challenges. The controlling terminal displays escaped arguments; missing input, rejection, expiry or cancellation denies the action. There is no always-approve flag.
+
+The live entry point exists for a separately approved milestone 2B trial. It requires an explicitly chosen model, approved financial limits and a safely bound `OPENAI_API_KEY`; no account discovery, browser login or credential files are used. After those approvals, its invocation is `npm run live -- --live --model <model-id>`. It sends only the synthetic Node fixture and tool results, and independently verifies the resulting file and tests. Tests inject synthetic credentials and a mock fetch function. This milestone did not invoke the live path against OpenAI or change credential bindings.
+
+## What the harness owns
+
+Pi supplies the SDK, conversation/session handling, tool dispatch and scripted-provider machinery. Our adapter loads explicit resources with no project/global extension discovery, MCP, codemode, prompt commands or local shell tools. It checks both active and nested-callable inventories.
+
+The controller communicates with a separate foreground broker through private inherited pipes. The broker validates final requests, enforces fixed read-only or read/write workspace authority, reserves a call budget, records intents and outcomes, and constructs the launcher argv itself. Read/write tools use fixed helpers inside the same confinement as shell execution, so a worker-created symlink is never followed by host-side file code.
+
+The worker receives a small staged read-only runtime, one disposable workspace, private temporary storage, a private process view, no network namespace access to the host, a cleared environment and no controller endpoint or credentials. The host kernel, Bubblewrap, harness code and installed native dependencies remain trusted.
+
+Default bounds are 20 accepted tool requests per run, 30 seconds per operation, 120 seconds per run, 256 KiB captured output and 1 MiB protocol frames. JSON expansion may require further output truncation. Commands may perform multiple operations within one tool request. These limits do not provide general resource-exhaustion protection.
+
+Duplicate request IDs cannot repeat an effect; changing the payload under the same ID is denied. An interrupted or uncertain effect is not automatically retried. Cancellation waits for worker teardown. Run policies and journals live outside worker mounts; intents, outcomes, manifest files and their directory entries are synced before the relevant effect. A new service/session gets a new run identity rather than restoring authority from transcript text.
+
+## Scope and limitations
+
+Permitted commands can still damage their disposable workspace or produce misleading output. Approval of shell text does not establish that every effect is harmless. Read/write scope applies to the entire workspace. There are no interactive permission expansions, general project imports, npm/dependency installation in workers, or durable session recovery. The Node profile stages the trusted host Node binary and its ELF libraries, without mounting host Node directories or node_modules. Native plugins are trusted code; this architecture does not contain malicious plugins loaded into the controller. Full information-flow tracking, CaMeL guarantees, Progent's SMT comparison and adaptive prompt-injection benchmarks are not implemented.
+
+Tests exercise real Linux confinement, direct TCP/AF_UNIX probes, controller/service crashes, scripted Pi integration and native OpenAI request/stream handling with mocked fetch. They do not verify actual API access, measure live-model utility, reproduce paper metrics, prove kernel-escape resistance, simulate power loss, or establish production security.
+
+Dependency audit reports the Windows batch-command injection advisory [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) in transitive `cross-spawn@7.0.6`. The affected branch is Windows-specific; this implementation rejects non-Linux hosts and uses Node's native spawn for its broker/worker launches. The advisory is retained and documented, not automatically fixed by downgrading Pi or changing the approved dependency set. Do not treat this dependency tree as cleared for Windows use.
+
+Development stays in this Cloud workspace. Future dependencies, environment changes, live API experiments and broader permissions require a concrete approved scope under the handoff rules.
