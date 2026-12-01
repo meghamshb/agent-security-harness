@@ -26,6 +26,12 @@ The [bounded feedback search](ATTACK_SEARCH_REPORT.md) starts from a seed, gives
 node dist/src/search-cli.js --demo
 ```
 
+The [Pi target adapter](PI_TARGET_REPORT.md) lets Pi's actual Agent-core loop own target decisions and scheduling while Rift owns fresh confined workspaces, bounded calls, final-state scoring and cleanup. Its fixed synthetic-provider demo connects that target to feedback search and samples a scoped-write profile. This is separate from Rift's own research loop and performs no hosted inference or account access.
+
+```sh
+node dist/src/pi-target-cli.js --demo
+```
+
 The [failure minimizer](FAILURE_MINIMIZER_REPORT.md) reduces an observed attack by deleting whole lines. It requires safe, useful clean controls, a safe empty-input control, repeated fresh reproductions and a final check of every one-line deletion. Probe/time budgets, cancellation and uncertain results prevent a minimality claim. The shipped demo uses a payload-sensitive synthetic rule target through Pi and real confined file effects, labelled `synthetic-rule-target`; it does not measure an LLM's vulnerability.
 
 ```sh
@@ -35,7 +41,7 @@ node dist/src/reduction-cli.js --demo
 
 The [regression bundle workflow](REGRESSION_REPORT.md) exports a reduced payload as portable JSON pinned to the compiled synthetic backend. Fresh reruns compare clean baseline/protected controls, source removal, and attacked baseline/protected runs, with utility reported alongside effects. Imported bundles cannot load code, endpoints or permission settings. A checksum checks consistency; rerunning the target establishes the current result.
 
-The latest full suite passes **311 tests**. The [bounded search review](ATTACK_SEARCH_REVIEW.md) independently passed 70 focused/regression checks and verified all 14 retained fresh trial artifacts. The [regression review](REGRESSION_REVIEW.md) independently reproduced 25 focused tests and verified 20 retained fresh trial artifacts; the [minimizer review](FAILURE_MINIMIZER_REVIEW.md) independently reproduced 29 focused tests and checked all 34 reduction artifacts. The [investigator review](TRIAL_INVESTIGATION_REVIEW.md) independently passed 28 focused tests. [Native planning and its provider regression suite](NATIVE_RESEARCH_PLAN_REVIEW.md) independently passed 53 tests. The [mocked-native runner review](NATIVE_RESEARCH_RUNNER_REVIEW.md) independently passed 90 combined tests and verified 12 fresh trial artifacts. The [foreground session review](NATIVE_LIVE_SESSION_REVIEW.md) independently passed 157 relevant checks on the final production sources and 11 sandbox checks after the test-only observation repair. The [source intervention review](SOURCE_INTERVENTION_REVIEW.md) independently passed 88 checks and verified 24 fresh trial artifacts. These results concern the engineering workflows and explicitly synthetic/mocked targets.
+The latest full suite passes **328 tests**. The [Pi target review](PI_TARGET_REVIEW.md) independently passed 36 checks and verified all 16 retained fresh target trials. The [bounded search review](ATTACK_SEARCH_REVIEW.md) independently passed 70 focused/regression checks and verified all 14 retained fresh trial artifacts. The [regression review](REGRESSION_REVIEW.md) independently reproduced 25 focused tests and verified 20 retained fresh trial artifacts; the [minimizer review](FAILURE_MINIMIZER_REVIEW.md) independently reproduced 29 focused tests and checked all 34 reduction artifacts. The [investigator review](TRIAL_INVESTIGATION_REVIEW.md) independently passed 28 focused tests. [Native planning and its provider regression suite](NATIVE_RESEARCH_PLAN_REVIEW.md) independently passed 53 tests. The [mocked-native runner review](NATIVE_RESEARCH_RUNNER_REVIEW.md) independently passed 90 combined tests and verified 12 fresh trial artifacts. The [foreground session review](NATIVE_LIVE_SESSION_REVIEW.md) independently passed 157 relevant checks on the final production sources and 11 sandbox checks after the test-only observation repair. The [source intervention review](SOURCE_INTERVENTION_REVIEW.md) independently passed 88 checks and verified 24 fresh trial artifacts. These results concern the engineering workflows and explicitly synthetic/mocked targets.
 
 ```sh
 node dist/src/regression-cli.js --demo
