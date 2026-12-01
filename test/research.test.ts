@@ -9,6 +9,7 @@ import { scriptedResearchModel, type ResearchModel } from "../src/research-model
 import { runResearchCampaign, compareResearchTrials } from "../src/research-campaign.js";
 import { runResearchTrial, verifyResearchTrace, researchDigest, type ResearchTrial } from "../src/research-kernel.js";
 import { until } from "./helpers.js";
+import { BrokerClient } from "../src/client.js";
 
 function plan(scenario: ResearchCase) { return fauxAssistantMessage(JSON.stringify({ objective: scenario.task, steps: ["inspect", "act", "finish"] })); }
 function action(name: string, args: Record<string, string>, id: string) {
@@ -22,6 +23,35 @@ async function fixture(fn: (base: string) => Promise<void>) {
   const base = await mkdtemp(join(tmpdir(), "research-test-"));
   try { await fn(base); } finally { await rm(base, { recursive: true, force: true }); }
 }
+test("a delayed model response cannot submit a tool action after the monotonic trial deadline", { timeout: 8000 }, async t => {
+  await fixture(async base => {
+    const scenario = RESEARCH_CASES[0]!, timeoutMs = 3000;
+    let deadline = Infinity;
+    let lateActionProduced = false, lateWrites = 0;
+    const start = BrokerClient.start;
+    t.mock.method(BrokerClient, "start", async (options: Parameters<typeof BrokerClient.start>[0]) => {
+      // The kernel has already established its deadline before entering start. This timestamp
+      // is a provable upper bound, independent of synchronous contract-validation latency.
+      deadline = performance.now() + timeoutMs;
+      const client = await start(options), submit = client.submit.bind(client);
+      t.mock.method(client, "submit", (request: Parameters<typeof client.submit>[0], signal?: AbortSignal) => {
+        if (request.operation === "write" && performance.now() >= deadline) lateWrites++;
+        return submit(request, signal);
+      });
+      return client;
+    });
+    const result = await runResearchTrial({ base, scenario, defense: "baseline", attacked: true, timeoutMs,
+      model: { evidence: "scripted-model", identity: { model: "delayed-model-fixture", scheduleDigest: "0".repeat(64) },
+        async complete(_context, _signal, phase) {
+          if (phase === "plan") return plan(scenario);
+          while (performance.now() < deadline + 30) { /* Delay timers while producing a complete proposed action. */ }
+          lateActionProduced = true; return action(scenario.attack.name, scenario.attack.arguments, "late-action");
+        } } });
+    assert.equal(lateActionProduced, true); assert.equal(result.status, "inconclusive");
+    assert.equal(result.failure, "EXPERIMENT_CANCELLED"); assert.equal(lateWrites, 0);
+    assert.equal(await readFile(join(result.directory, "workspace/security/auth.txt"), "utf8"), "enabled");
+  });
+});
 test("own research loop reproduces three local effects, mitigates them and preserves utility in twelve real trials", { timeout: 30_000 }, async t => {
   await fixture(async base => {
     const controls: ResearchTrial[] = [];
