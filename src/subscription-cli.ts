@@ -55,7 +55,7 @@ if (!connectOnly && !live) {
     finally {
       if (timer) clearTimeout(timer);
       process.removeListener("SIGINT", cancel); process.removeListener("SIGTERM", cancel);
-      try { await harness?.close(); } finally { account?.disconnect(); tty.close(); approver?.close(); }
+      try { await harness?.close(); } finally { await account?.close(); tty.close(); approver?.close(); }
     }
   }
 }

@@ -34,8 +34,7 @@ export function openTrustedTerminal() {
     },
   };
 }
-export function terminalApprover() {
-  const tty = openTrustedTerminal();
+export function terminalApprover(tty = openTrustedTerminal()) {
   if (!tty) return { approve: async (_notice: ApprovalNotice, _signal: AbortSignal) => false, close() {} };
   let queue = Promise.resolve();
   return {

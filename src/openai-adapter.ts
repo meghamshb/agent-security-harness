@@ -144,7 +144,7 @@ export async function createSubscriptionHarness(options: SubscriptionHarnessOpti
       const credential = await options.account.authorize(signal);
       await credentials.modify("openai", async () => credential, { signal });
       return credential.access;
-    }, close: async () => { options.account.disconnect(); await credentials.delete("openai"); } });
+    }, close: async () => { await options.account.close(); await credentials.delete("openai"); } });
 }
 async function createProviderHarness(options: ProviderOptions, authentication: {
   kind: "api-key" | "subscription"; credentials?: InMemoryCredentialStore; signal?: AbortSignal;

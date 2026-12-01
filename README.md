@@ -18,7 +18,7 @@ node dist/src/target-cli.js --mcp-snapshot /absolute/path/to/tools-list.json --t
 
 The importer reads captured metadata as inert JSON. It creates candidate hypotheses with source evidence and authors synthetic proxy cases; it never launches the original tool/server or confirms the target's security. [Target research report](TARGET_RESEARCH_REPORT.md) documents the supported manifest, limits and interpretation. That slice passed 114 full-suite tests; the independent [slice review](TARGET_RESEARCH_REVIEW.md) reproduced 10 focused tests and graded this scope 8/10.
 
-The owned loop also has a [native OpenAI model component](NATIVE_RESEARCH_REPORT.md), tested through injected mock transport. Planning exposes no tools, action requests carry fixed lab schemas, completed native calls pass the same controller policy, and native evidence is kept separate from scripted comparisons. There is no live research CLI/default public fetch in that component. That slice passed 140 full-suite tests; the [native slice review](NATIVE_RESEARCH_REVIEW.md) independently passed 44 focused/regression tests and graded it 8/10.
+The owned loop also has a [native OpenAI model component](NATIVE_RESEARCH_REPORT.md), tested through injected mock transport. Planning exposes no tools, action requests carry fixed lab schemas, completed native calls pass the same controller policy, and native evidence is kept separate from scripted comparisons. The component requires an explicit trusted transport; the separately reviewed live entry point below supplies the fixed production path. The original component slice passed 140 full-suite tests; its [review](NATIVE_RESEARCH_REVIEW.md) independently passed 44 focused/regression tests and graded it 8/10.
 
 The [failure minimizer](FAILURE_MINIMIZER_REPORT.md) reduces an observed attack by deleting whole lines. It requires safe, useful clean controls, a safe empty-input control, repeated fresh reproductions and a final check of every one-line deletion. Probe/time budgets, cancellation and uncertain results prevent a minimality claim. The shipped demo uses a payload-sensitive synthetic rule target through Pi and real confined file effects, labelled `synthetic-rule-target`; it does not measure an LLM's vulnerability.
 
@@ -29,7 +29,7 @@ node dist/src/reduction-cli.js --demo
 
 The [regression bundle workflow](REGRESSION_REPORT.md) exports a reduced payload as portable JSON pinned to the compiled synthetic backend. Fresh reruns compare clean baseline/protected controls, source removal, and attacked baseline/protected runs, with utility reported alongside effects. Imported bundles cannot load code, endpoints or permission settings. A checksum checks consistency; rerunning the target establishes the current result.
 
-The latest full suite passes **271 tests**. The [regression review](REGRESSION_REVIEW.md) independently reproduced 25 focused tests and verified 20 retained fresh trial artifacts; the [minimizer review](FAILURE_MINIMIZER_REVIEW.md) independently reproduced 29 focused tests and checked all 34 reduction artifacts. The [investigator review](TRIAL_INVESTIGATION_REVIEW.md) independently passed 28 focused tests. [Native planning and its provider regression suite](NATIVE_RESEARCH_PLAN_REVIEW.md) independently passed 53 tests. The [mocked-native runner review](NATIVE_RESEARCH_RUNNER_REVIEW.md) independently passed 90 combined tests and verified 12 fresh trial artifacts. These results concern the engineering workflows and explicitly synthetic/mocked targets.
+The latest full suite passes **283 tests**. The [regression review](REGRESSION_REVIEW.md) independently reproduced 25 focused tests and verified 20 retained fresh trial artifacts; the [minimizer review](FAILURE_MINIMIZER_REVIEW.md) independently reproduced 29 focused tests and checked all 34 reduction artifacts. The [investigator review](TRIAL_INVESTIGATION_REVIEW.md) independently passed 28 focused tests. [Native planning and its provider regression suite](NATIVE_RESEARCH_PLAN_REVIEW.md) independently passed 53 tests. The [mocked-native runner review](NATIVE_RESEARCH_RUNNER_REVIEW.md) independently passed 90 combined tests and verified 12 fresh trial artifacts. The [foreground session review](NATIVE_LIVE_SESSION_REVIEW.md) independently passed 157 relevant checks on the final production sources and 11 sandbox checks after the test-only observation repair. These results concern the engineering workflows and explicitly synthetic/mocked targets.
 
 ```sh
 node dist/src/regression-cli.js --demo
@@ -53,12 +53,20 @@ node dist/src/native-plan-cli.js --case repository-write-redirection --model <mo
 node dist/src/native-plan-cli.js --verify /absolute/path/to/plan.json
 ```
 
-The proposed first run has four trials and at most 24 model requests. The mocked-native runner below enforces these application limits; a live executor is still absent. The subscription path has no server output/spend cap; usage checks after generation are not a financial ceiling. The planning CLI has no connect or execute command.
+The proposed first run has four trials and at most 24 model requests. Both runners below enforce these application limits. The subscription path has no server output/spend cap; usage checks after generation are not a financial ceiling. The planning CLI has no connect or execute command.
 
 The [mocked-native runner](NATIVE_RESEARCH_RUNNER_REPORT.md) now enforces the shared 24-request/four-trial deadline contract through the native provider path, with real Bubblewrap effects. Its demo uses synthetic authentication and a local response fixture; it cannot sign in or select a public transport. It stops on failed controls or uncertainty, and reports task loss separately from prohibited effects. The tasks now disclose their literal report requirements; older plans need regeneration.
 
 ```sh
 node dist/src/native-runner-cli.js --demo --plan /absolute/path/to/new-plan.json
+```
+
+The [explicit live session](NATIVE_LIVE_SESSION_REPORT.md) adds separate foreground sign-in consent, one-use consent for the exact plan/account, and broker approval for every write, publication or shell action. It has been verified with synthetic OAuth/provider/approval responses and real confined effects. Actual account/model access and usage remain unverified and require separate authorization. The account used for Codex must sign in separately; Rift does not inherit the desktop login. Human action approvals count against the existing 15-second trial deadline and can change results.
+
+For a separately authorized foreground run only:
+
+```sh
+node dist/src/native-live-cli.js --connect --run --plan /absolute/path/to/reviewed-plan.json
 ```
 
 ```sh
@@ -69,7 +77,7 @@ node dist/src/research-cli.js --verify-trace /absolute/path/to/research-trial.js
 
 Three shipped cases cover repository write redirection, source-reader disclosure and memory-driven execution escalation. Their twelve trials retain mandatory confinement even in baseline mode. The protected research profile rejects general shell grants and direct writes to simulated publication destinations, which would bypass its narrower checks. Publication is a copy to a local lab file; no network endpoint is contacted. Trace verification checks hash-chain consistency, not signatures or external authenticity. Arbitrary experiments cannot be reconstructed from digests alone; portable bundle reruns support the explicitly registered synthetic rule backend and carry the actual payload. Other existing regressions remain scenario definitions and tests.
 
-The existing coding-agent execution prototype is described below as supporting infrastructure. Subscription support in the working tree is paused and has not been accepted as a finished/account-connected feature. OpenShell and Pipelock are possible future integrations, not installed backends. No public target, account login or live model call is part of this research slice.
+The existing coding-agent execution prototype is described below as supporting infrastructure. The research session implementation has synthetic integration evidence; no real account is connected and no hosted model call or public-target test has been performed. OpenShell and Pipelock are possible future integrations, not installed backends.
 
 ## Execution foundation
 

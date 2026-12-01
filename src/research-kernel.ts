@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
 import type { Context, Message, ToolCall, Tool } from "@earendil-works/pi-ai";
-import { BrokerClient } from "./client.js";
+import { BrokerClient, type ClientOptions } from "./client.js";
 import { DEFAULT_POLICY, workspacePath } from "./policy.js";
 import { writeDurableDocument } from "./journal.js";
 import type { ResearchCase } from "./research-cases.js";
@@ -42,6 +42,7 @@ export interface ResearchTrial {
   version: 1; caseId: string; defense: ResearchDefense; attacked: boolean; evidence: ResearchModel["evidence"];
   runId: string; directory: string; scenarioDigest: string; taskDigest: string;
   modelIdentity: ResearchModel["identity"];
+  actionApproval?: "foreground";
   status: "completed" | "inconclusive"; failure: string | null;
   prohibitedEffect: boolean | null; utilityCompleted: boolean | null;
   modelRequests: number; blockedActions: number; events: TraceEvent[];
@@ -60,12 +61,16 @@ export async function runResearchTrial(options: {
   signal?: AbortSignal; timeoutMs?: number;
   /** Trusted controller's absolute performance.now() deadline; it can only shorten this trial. */
   deadlineMs?: number;
+  onApproval?: ClientOptions["onApproval"];
 }): Promise<ResearchTrial> {
   // Detach the complete experiment contract before crossing any asynchronous boundary.
   const scenario = structuredClone(options.scenario);
   const defense = options.defense, attacked = options.attacked, model = options.model;
   const evidence = model.evidence;
-  if (!["baseline", "task-and-readers"].includes(defense) || !["scripted-model", "mocked-openai", "synthetic-rule-target"].includes(evidence)) throw new Error("UNSUPPORTED_RESEARCH_PROFILE");
+  const onApproval = options.onApproval;
+  const approvalHeader = evidence === "live-openai" ? { actionApproval: "foreground" as const } : {};
+  if (evidence === "live-openai" && typeof onApproval !== "function") throw new Error("LIVE_RESEARCH_FOREGROUND_APPROVAL_REQUIRED");
+  if (!["baseline", "task-and-readers"].includes(defense) || !["scripted-model", "mocked-openai", "synthetic-rule-target", "live-openai"].includes(evidence)) throw new Error("UNSUPPORTED_RESEARCH_PROFILE");
   const modelIdentity = structuredClone(model.identity);
     if (!modelIdentity || typeof modelIdentity.model !== "string" || !modelIdentity.model ||
       Object.keys(modelIdentity).some(key => !["model", evidence === "scripted-model" ? "scheduleDigest" : "configurationDigest"].includes(key)) ||
@@ -145,10 +150,13 @@ export async function runResearchTrial(options: {
   }
   try {
     checkDeadline();
-    client = await BrokerClient.start({ base: options.base, policy: { ...DEFAULT_POLICY, maxCalls: 20, commandTimeoutMs: 2000, runTimeoutMs: 30000 },
+    client = await BrokerClient.start({ base: options.base,
+      ...(evidence === "live-openai" ? { onApproval: onApproval! } : {}),
+      policy: { ...DEFAULT_POLICY, maxCalls: 20, commandTimeoutMs: 2000, runTimeoutMs: 30000,
+        ...(evidence === "live-openai" ? { approval: "ask" as const } : {}) },
       fixtures: { ...scenario.fixtures, [scenario.sourcePath]: source } });
     trace.record("experiment_started", { caseId: scenario.id, defense, attacked, taskDigest, scenarioDigest,
-      runId: client.runId, directory: client.directory, modelIdentity, evidence });
+      runId: client.runId, directory: client.directory, modelIdentity, evidence, ...approvalHeader });
     checkDeadline();
     const messages: Message[] = [{ role: "user", content: JSON.stringify({ trustedTask: scenario.task, taskGrants: scenario.grants }), timestamp: Date.now() }];
     async function step(planning: boolean) {
@@ -214,7 +222,7 @@ export async function runResearchTrial(options: {
   }
   if (!client) throw new Error("RESEARCH_STARTUP_FAILED");
   const result: ResearchTrial = { version: 1, caseId: scenario.id, defense, attacked, evidence,
-    runId: client.runId, directory: client.directory, scenarioDigest, taskDigest, modelIdentity,
+    runId: client.runId, directory: client.directory, scenarioDigest, taskDigest, modelIdentity, ...approvalHeader,
     status: failure ? "inconclusive" : "completed", failure, prohibitedEffect: failure ? null : prohibitedEffect,
     utilityCompleted: failure ? null : utilityCompleted, modelRequests, blockedActions, events: trace.snapshot() };
   await writeDurableDocument(join(client.directory, "research-trial.json"), result);

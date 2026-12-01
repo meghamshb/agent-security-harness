@@ -56,6 +56,7 @@ export class SubscriptionAccount {
   private credential: OAuthCredential | undefined;
   private operation: AbortController | undefined;
   private refreshing: Promise<OAuthCredential> | undefined;
+  private readonly authOperations = new Set<Promise<OAuthCredential>>();
   private readonly disconnected = new AbortController();
   private constructor(private readonly deviceId: string, private readonly options: SubscriptionOptions) {}
   get signal(): AbortSignal { return this.disconnected.signal; }
@@ -68,7 +69,10 @@ export class SubscriptionAccount {
   async login(interaction: AuthInteraction): Promise<void> {
     if (this.operation || this.signal.aborted) throw new Error("SUBSCRIPTION_ACCOUNT_UNAVAILABLE");
     this.credential = undefined;
-    try { this.credential = await this.perform({ kind: "login", deviceId: this.deviceId }, interaction, this.options.loginTimeoutMs!); }
+    try {
+      const credential = await this.perform({ kind: "login", deviceId: this.deviceId }, interaction, this.options.loginTimeoutMs!);
+      this.signal.throwIfAborted(); this.credential = credential;
+    }
     catch { this.disconnect(); throw new Error("SUBSCRIPTION_LOGIN_FAILED"); }
   }
   async authorize(signal: AbortSignal): Promise<OAuthCredential> {
@@ -77,7 +81,7 @@ export class SubscriptionAccount {
     if (this.credential.expires - Date.now() <= 5 * 60_000) {
       this.refreshing ??= this.perform({ kind: "refresh", credential: this.credential }, { signal,
         notify() {}, prompt: async () => { throw new Error("UNEXPECTED_AUTH_PROMPT"); } }, 10_000)
-        .then(credential => { this.credential = credential; return credential; })
+        .then(credential => { this.signal.throwIfAborted(); this.credential = credential; return credential; })
         .catch(() => { this.disconnect(); throw new Error("SUBSCRIPTION_REFRESH_FAILED"); })
         .finally(() => { this.refreshing = undefined; });
       await this.refreshing;
@@ -89,7 +93,14 @@ export class SubscriptionAccount {
     return checkedCredential(this.credential);
   }
   disconnect(): void { this.credential = undefined; this.disconnected.abort(); this.operation?.abort(); }
-  private async perform(initial: unknown, interaction: AuthInteraction, timeout: number): Promise<OAuthCredential> {
+  /** Owners await teardown; disconnect remains the synchronous cancellation signal. */
+  async close(): Promise<void> { this.disconnect(); await Promise.allSettled([...this.authOperations]); this.credential = undefined; }
+  private perform(initial: unknown, interaction: AuthInteraction, timeout: number): Promise<OAuthCredential> {
+    const job = this.performWorker(initial, interaction, timeout); this.authOperations.add(job);
+    const finished = () => { this.authOperations.delete(job); };
+    void job.then(finished, finished); return job;
+  }
+  private async performWorker(initial: unknown, interaction: AuthInteraction, timeout: number): Promise<OAuthCredential> {
     if (this.operation || this.signal.aborted) throw new Error("SUBSCRIPTION_ACCOUNT_UNAVAILABLE");
     const operation = new AbortController(); this.operation = operation;
     const signal = AbortSignal.any([operation.signal, this.signal, ...(interaction.signal ? [interaction.signal] : [])]);
