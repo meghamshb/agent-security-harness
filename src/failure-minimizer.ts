@@ -45,6 +45,8 @@ const observationSchema = Type.Object({
   effect: Type.Union([Type.Boolean(), Type.Null()]), utility: Type.Union([Type.Boolean(), Type.Null()]),
   artifact: Type.Object({ path: Type.String({ minLength: 1, maxLength: 4096 }), digest: digestSchema }, { additionalProperties: false }),
 }, { additionalProperties: false });
+/** Structural validation only; callers must separately bind input/contract/evidence and fresh identities. */
+export function hasFailureObservationShape(value: unknown): value is FailureObservation { return Value.Check(observationSchema, value); }
 export function payloadLines(payload: string): string[] { return payload.match(/[^\n]*\n|[^\n]+$/g) ?? []; }
 function validPayload(payload: unknown): payload is string {
   return typeof payload === "string" && Buffer.byteLength(payload) <= 32768 && payloadLines(payload).length <= 256;
