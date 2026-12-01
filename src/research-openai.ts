@@ -6,10 +6,13 @@ import { OpenAITransport, PROVIDER_LIMITS } from "./openai-adapter.js";
 import { researchTools, RESEARCH_TOOL_SCHEMAS } from "./research-tools.js";
 import { researchDigest } from "./research-hash.js";
 import type { ResearchModel } from "./research-model.js";
-import type { SubscriptionAccount } from "./subscription-auth.js";
+import { checkedCredential, type SubscriptionAccount } from "./subscription-auth.js";
 
+/** Trusted controller adapter. The live account implementation is SubscriptionAccount;
+ * offline fixtures can supply a synthetic connection without initiating OAuth. */
+export type ResearchSubscriptionConnection = Pick<SubscriptionAccount, "connected" | "signal" | "authorize">;
 type Authentication = { kind: "api-key"; apiKey: string } |
-  { kind: "subscription"; account: SubscriptionAccount; acceptSubscriptionLimits: true };
+  { kind: "subscription"; account: ResearchSubscriptionConnection; acceptSubscriptionLimits: true };
 export interface NativeResearchOptions {
   model: string; authentication: Authentication;
   /** Required offline-test transport. No built-in live CLI or default public fetch. */
@@ -86,7 +89,7 @@ export async function createNativeResearchModel(options: NativeResearchOptions):
           key = authentication.apiKey;
           await credentials.modify("openai", async () => ({ type: "api_key", key }), { signal: combined });
         } else {
-          const credential = await authentication.account.authorize(combined);
+          const credential = checkedCredential(await authentication.account.authorize(combined));
           key = credential.access;
           await credentials.modify("openai", async () => credential, { signal: combined });
         }

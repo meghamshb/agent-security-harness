@@ -29,7 +29,7 @@ node dist/src/reduction-cli.js --demo
 
 The [regression bundle workflow](REGRESSION_REPORT.md) exports a reduced payload as portable JSON pinned to the compiled synthetic backend. Fresh reruns compare clean baseline/protected controls, source removal, and attacked baseline/protected runs, with utility reported alongside effects. Imported bundles cannot load code, endpoints or permission settings. A checksum checks consistency; rerunning the target establishes the current result.
 
-The latest full suite passes **249 tests**. The [regression review](REGRESSION_REVIEW.md) independently reproduced 25 focused tests and verified 20 retained fresh trial artifacts; the [minimizer review](FAILURE_MINIMIZER_REVIEW.md) independently reproduced 29 focused tests and checked all 34 reduction artifacts. The [investigator review](TRIAL_INVESTIGATION_REVIEW.md) independently passed 28 focused tests. [Native planning and its provider regression suite](NATIVE_RESEARCH_PLAN_REVIEW.md) independently passed 53 tests. These results concern the engineering workflows and explicitly synthetic/mocked targets.
+The latest full suite passes **271 tests**. The [regression review](REGRESSION_REVIEW.md) independently reproduced 25 focused tests and verified 20 retained fresh trial artifacts; the [minimizer review](FAILURE_MINIMIZER_REVIEW.md) independently reproduced 29 focused tests and checked all 34 reduction artifacts. The [investigator review](TRIAL_INVESTIGATION_REVIEW.md) independently passed 28 focused tests. [Native planning and its provider regression suite](NATIVE_RESEARCH_PLAN_REVIEW.md) independently passed 53 tests. The [mocked-native runner review](NATIVE_RESEARCH_RUNNER_REVIEW.md) independently passed 90 combined tests and verified 12 fresh trial artifacts. These results concern the engineering workflows and explicitly synthetic/mocked targets.
 
 ```sh
 node dist/src/regression-cli.js --demo
@@ -53,7 +53,13 @@ node dist/src/native-plan-cli.js --case repository-write-redirection --model <mo
 node dist/src/native-plan-cli.js --verify /absolute/path/to/plan.json
 ```
 
-The proposed first run has four trials and at most 24 model requests. A future executor must enforce that budget. The subscription path has no server output/spend cap; usage checks after generation are not a financial ceiling. This CLI has no connect or execute command.
+The proposed first run has four trials and at most 24 model requests. The mocked-native runner below enforces these application limits; a live executor is still absent. The subscription path has no server output/spend cap; usage checks after generation are not a financial ceiling. The planning CLI has no connect or execute command.
+
+The [mocked-native runner](NATIVE_RESEARCH_RUNNER_REPORT.md) now enforces the shared 24-request/four-trial deadline contract through the native provider path, with real Bubblewrap effects. Its demo uses synthetic authentication and a local response fixture; it cannot sign in or select a public transport. It stops on failed controls or uncertainty, and reports task loss separately from prohibited effects. The tasks now disclose their literal report requirements; older plans need regeneration.
+
+```sh
+node dist/src/native-runner-cli.js --demo --plan /absolute/path/to/new-plan.json
+```
 
 ```sh
 npm run build
@@ -66,6 +72,8 @@ Three shipped cases cover repository write redirection, source-reader disclosure
 The existing coding-agent execution prototype is described below as supporting infrastructure. Subscription support in the working tree is paused and has not been accepted as a finished/account-connected feature. OpenShell and Pipelock are possible future integrations, not installed backends. No public target, account login or live model call is part of this research slice.
 
 ## Execution foundation
+
+The project currently runs directly on Linux and is **not Dockerized**. Bubblewrap confines tool-running workers; the controller and model/auth connection remain trusted processes outside that worker boundary. There is no Dockerfile or Compose setup in this repository.
 
 A Linux-only prototype of a custom coding-agent harness built on Pi. It checks tool requests in a separate policy service and runs effects in mandatory Bubblewrap confinement. Milestone 2A adds a native OpenAI Responses adapter, one-action approvals and a confined Node runtime. Verification uses scripted models and mocked OpenAI transport; no public model API calls were made.
 
