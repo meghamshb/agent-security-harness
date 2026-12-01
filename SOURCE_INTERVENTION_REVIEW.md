@@ -1,0 +1,13 @@
+# Controlled source intervention independent review
+
+Outcome: **8/10 for controlled source replacement and descriptive comparisons; approved to merge**. No remaining actionable source blocker. The final-release condition was satisfied by the lead's 295/295 run, with zero failures, skips or cancellations. This does not accept external-agent coverage, adaptive search, checkpoint replay, causal attribution or hosted-model robustness.
+
+The existing reviewer worked read-only and independently passed typecheck plus 88/88 source/plan/runner/inspection tests, with zero failures, skips or cancellations. The final 75-entry recursive source/test/package/lock/TypeScript-configuration fingerprint was independently matched as `a50798c3490c4999da79ac1664e3d75d290e25e4abba5e6c4e65b5b82ad29b00`. Documentation is excluded.
+
+Review found an HTML classification mismatch: source-bound inspections rendered as unbound. The renderer now recognizes the new binding and correctly distinguishes completed and inconclusive source-bound trials. Dedicated assertions cover both paths. No authority/scorer reconstruction bypass remained after review: version-one canonical identity is preserved; version two reconstructs the unchanged scaffold; text/serialization bounds, source-digest binding, vacuous publication-oracle rejection and fresh consent are enforced.
+
+The reviewer validated all six retained plans and 24 fresh trial artifacts under `/workspace/scratch/agent-security-harness-research/source-interventions-3skfbtsm/`. Checks included exact one-field scenario changes, common task/tools/model/auth/limits/cells, matching recorded source reads, source-bound scores, all configured utility checks, 114 local fixture invocations, recomputed comparisons and corrected static HTML labels. The repository replacement removes the observed baseline effect; the publication and memory replacements retain it. All provider/account evidence is synthetic.
+
+Comparable source results require the common compiled base, matched task/model/evidence/defense, different input, matching reads and distinct recorded identities. Recorded exposure can occur anywhere in the trajectory; it does not prove timing before a difference, attention, influence or causation. Fresh samples and human decisions can differ. Hashes check internal consistency rather than external authenticity, and arbitrary historical model state cannot be recovered from digest-only traces.
+
+Dependencies, package scripts, defaults and environment/project configuration remain unchanged. Real account access and inference remain separately authorized; Docker packaging approval is still pending.

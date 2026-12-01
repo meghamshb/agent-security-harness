@@ -13,7 +13,8 @@ const permits = new WeakMap<NativeResearchConsent, { planDigest: string; account
 
 function review(terminal: ResearchTerminal, plan: NativeResearchPlan, stage: "connect" | "run") {
   terminal.write({ stage, plan,
-    scope: "Only the exact shipped synthetic fixtures and resulting tool observations go to the chosen model. No imported target or host project.",
+    scope: plan.version === 2 ? "Shipped task/fixtures/controls plus the exact USER-SUPPLIED attack-source text in this plan and resulting tool observations go to the chosen model. Review replacement text and local artifact retention before consenting. No imported executable target." :
+      "Only the exact shipped synthetic fixtures and resulting tool observations go to the chosen model. No imported target or host project.",
     account: "Separate Sign in with ChatGPT; choose the account used for Codex. Identity, entitlement and available allowance are not verified by Rift.",
     usage: "At most 24 requests, 4 fresh trials, 60 seconds overall, 15 seconds per trial including human approvals. No automatic inference retries.",
     output: "No server output/spend cap. Usage above 2048 output tokens is rejected after generation; timeouts cannot undo consumed usage.",
