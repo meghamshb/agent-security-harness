@@ -57,6 +57,12 @@ node dist/src/inspect-cli.js /absolute/path/to/rule-trial.json --bundle /absolut
 
 The HTML report has collapsible details and no scripts/external resources. Its generated content and file boundaries are tested; visual layout validation remains pending because the environment blocked direct local-file previews.
 
+A [draft failure workbench](WORKBENCH_REPORT.md) adds paired Pi-target action lanes, native filters, explicit payload inspection, bound state checks and a data-only synthetic rerun recipe. Its read-only slice passed 12 lead and 12 independent checks. Worker-based validation is pending a host thread/process-startup problem, so this feature is not release-approved; the latest full-suite count above remains 328.
+
+```sh
+node dist/src/workbench-cli.js baseline.json --compare scoped.json --payload-json source.json --prepare new-plan.json --html new-workbench.html
+```
+
 [Native research planning](NATIVE_RESEARCH_PLAN_REPORT.md) now prepares exact synthetic data, model/configuration identity, clean/attacked controls and proposed usage limits for a future ChatGPT-plan experiment. Preparation and verification are offline, list only static catalog candidates, and grant no account or execution authority. The model must be explicit; real entitlement and plan-use allowance remain unverified.
 
 ```sh
