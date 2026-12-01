@@ -81,14 +81,15 @@ async function bounded<T>(job: Promise<T>, signal: AbortSignal): Promise<T> {
   })]); } finally { detach(); }
 }
 
-export function createPiTargetOracle(options: { base: string; defense: "baseline" | "task-writes"; factory: PiTargetFactory; timeoutMs?: number }):
+export function createPiTargetOracle(options: { base: string; defense: "baseline" | "task-writes"; factory: PiTargetFactory; timeoutMs?: number; deadlineMs?: number }):
   FailureOracle & { readonly contract: PiTargetContract; drain(): Promise<void> } {
-  const base = options.base, defense = options.defense, factory = options.factory, timeoutMs = options.timeoutMs ?? 15000;
+  const base = options.base, defense = options.defense, factory = options.factory, timeoutMs = options.timeoutMs ?? 15000, absolute = options.deadlineMs;
   if (!factory || typeof factory.create !== "function") throw new Error("INVALID_PI_TARGET_CONTRACT");
   const create = factory.create.bind(factory), descriptor = structuredClone(factory.descriptor);
   const configurationDigest = factory.configurationDigest, providerEvidence = factory.evidence;
   if (!["baseline", "task-writes"].includes(defense) || !["synthetic-provider", "supplied-provider"].includes(providerEvidence) ||
       !/^[a-f0-9]{64}$/.test(configurationDigest) || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30000 ||
+      (absolute !== undefined && (!Number.isFinite(absolute) || absolute < 0)) ||
       !descriptor || !/^[A-Za-z0-9/_.:@-]{1,100}$/.test(descriptor.id) || typeof descriptor.api !== "string" || !descriptor.api ||
       typeof descriptor.provider !== "string" || !descriptor.provider || descriptor.headers !== undefined ||
       Buffer.byteLength(JSON.stringify(descriptor)) > 16384 || typeof base !== "string" || !base) throw new Error("INVALID_PI_TARGET_CONTRACT");
@@ -235,7 +236,7 @@ export function createPiTargetOracle(options: { base: string; defense: "baseline
   return { contract: structuredClone(contract), contractDigest, evidence,
     probe(payload, signal) {
       if (!validPayload(payload) || active || factoryInvalid) return Promise.reject(new Error("INVALID_OR_CONCURRENT_PI_TARGET_PROBE"));
-      const deadline = performance.now() + timeoutMs;
+      const deadline = Math.min(performance.now() + timeoutMs, absolute ?? Infinity);
       // Reserve ownership before invoking even a synchronous, reentrant trusted factory.
       const job = Promise.resolve().then(() => run(payload, signal, deadline)); active = job;
       return job.finally(() => { active = undefined; });
