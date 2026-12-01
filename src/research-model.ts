@@ -5,7 +5,7 @@ import type { ResearchCase } from "./research-cases.js";
 import { researchDigest } from "./research-hash.js";
 
 export interface ResearchModel {
-  readonly evidence: "scripted-model" | "mocked-openai";
+  readonly evidence: "scripted-model" | "mocked-openai" | "synthetic-rule-target";
   readonly identity: { model: string; scheduleDigest?: string; configurationDigest?: string };
   readonly signal?: AbortSignal;
   complete(context: Context, signal: AbortSignal, phase?: "plan" | "act"): Promise<AssistantMessage>;
