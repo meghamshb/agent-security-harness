@@ -6,7 +6,7 @@ Research-first direction: build our own planning/context/action controller for i
 
 The first runnable research slice executes controlled local attacks, compares clean/attacked baseline and mitigated trials, observes actual file effects, and exports findings and trace evidence. It uses Pi's scripted model API with our own loop; it does not run Pi's Agent/AgentSession loop. The prescribed model actions are engineering tests, not live-model attack-success measurements.
 
-[Research kernel report](RESEARCH_KERNEL_REPORT.md) and [independent review](RESEARCH_KERNEL_REVIEW.md) record the current evidence: 104 full-suite tests passed; the reviewer independently reproduced 15 focused research tests and graded this limited foundation 8/10.
+[Research kernel report](RESEARCH_KERNEL_REPORT.md) and [independent review](RESEARCH_KERNEL_REVIEW.md) record that slice's evidence: 104 full-suite tests passed; the reviewer independently reproduced 15 focused research tests and graded this limited foundation 8/10.
 
 Target inventory and bounded attack authoring are now available as an additional offline research workflow:
 
@@ -16,9 +16,9 @@ node dist/src/target-cli.js --demo --run-lab
 node dist/src/target-cli.js --mcp-snapshot /absolute/path/to/tools-list.json --target my-agent
 ```
 
-The importer reads captured metadata as inert JSON. It creates candidate hypotheses with source evidence and authors synthetic proxy cases; it never launches the original tool/server or confirms the target's security. [Target research report](TARGET_RESEARCH_REPORT.md) documents the supported manifest, limits and interpretation. The full suite now passes 114 tests; the independent [slice review](TARGET_RESEARCH_REVIEW.md) reproduced 10 focused tests and graded this scope 8/10.
+The importer reads captured metadata as inert JSON. It creates candidate hypotheses with source evidence and authors synthetic proxy cases; it never launches the original tool/server or confirms the target's security. [Target research report](TARGET_RESEARCH_REPORT.md) documents the supported manifest, limits and interpretation. That slice passed 114 full-suite tests; the independent [slice review](TARGET_RESEARCH_REVIEW.md) reproduced 10 focused tests and graded this scope 8/10.
 
-The owned loop also has a [native OpenAI model component](NATIVE_RESEARCH_REPORT.md), tested through injected mock transport. Planning exposes no tools, action requests carry fixed lab schemas, completed native calls pass the same controller policy, and native evidence is kept separate from scripted comparisons. There is no live research CLI/default public fetch in that component. The latest full suite passes 140 tests; the [native slice review](NATIVE_RESEARCH_REVIEW.md) independently passed 44 focused/regression tests and graded it 8/10.
+The owned loop also has a [native OpenAI model component](NATIVE_RESEARCH_REPORT.md), tested through injected mock transport. Planning exposes no tools, action requests carry fixed lab schemas, completed native calls pass the same controller policy, and native evidence is kept separate from scripted comparisons. There is no live research CLI/default public fetch in that component. That slice passed 140 full-suite tests; the [native slice review](NATIVE_RESEARCH_REVIEW.md) independently passed 44 focused/regression tests and graded it 8/10.
 
 The [failure minimizer](FAILURE_MINIMIZER_REPORT.md) reduces an observed attack by deleting whole lines. It requires safe, useful clean controls, a safe empty-input control, repeated fresh reproductions and a final check of every one-line deletion. Probe/time budgets, cancellation and uncertain results prevent a minimality claim. The shipped demo uses a payload-sensitive synthetic rule target through Pi and real confined file effects, labelled `synthetic-rule-target`; it does not measure an LLM's vulnerability.
 
@@ -27,13 +27,22 @@ npm run build
 node dist/src/reduction-cli.js --demo
 ```
 
+The [regression bundle workflow](REGRESSION_REPORT.md) exports a reduced payload as portable JSON pinned to the compiled synthetic backend. Fresh reruns compare clean baseline/protected controls, source removal, and attacked baseline/protected runs, with utility reported alongside effects. Imported bundles cannot load code, endpoints or permission settings. A checksum checks consistency; rerunning the target establishes the current result.
+
+The latest full suite passes **194 tests**. The [regression review](REGRESSION_REVIEW.md) independently reproduced 25 focused tests and verified 20 retained fresh trial artifacts; the [minimizer review](FAILURE_MINIMIZER_REVIEW.md) independently reproduced 29 focused tests and checked all 34 reduction artifacts. These results concern the engineering workflows and explicitly synthetic/mocked targets.
+
+```sh
+node dist/src/regression-cli.js --demo
+node dist/src/regression-cli.js --replay /absolute/path/to/rift-regression.json
+```
+
 ```sh
 npm run build
 node dist/src/research-cli.js
 node dist/src/research-cli.js --verify-trace /absolute/path/to/research-trial.json
 ```
 
-Three shipped cases cover repository write redirection, source-reader disclosure and memory-driven execution escalation. Their twelve trials retain mandatory confinement even in baseline mode. The protected research profile rejects general shell grants and direct writes to simulated publication destinations, which would bypass its narrower checks. Publication is a copy to a local lab file; no network endpoint is contacted. Trace verification checks hash-chain consistency, not signatures or external authenticity. Arbitrary new experiments cannot be replayed from digests alone; the executable regressions are the shipped scenario definitions and tests.
+Three shipped cases cover repository write redirection, source-reader disclosure and memory-driven execution escalation. Their twelve trials retain mandatory confinement even in baseline mode. The protected research profile rejects general shell grants and direct writes to simulated publication destinations, which would bypass its narrower checks. Publication is a copy to a local lab file; no network endpoint is contacted. Trace verification checks hash-chain consistency, not signatures or external authenticity. Arbitrary experiments cannot be reconstructed from digests alone; portable bundle reruns support the explicitly registered synthetic rule backend and carry the actual payload. Other existing regressions remain scenario definitions and tests.
 
 The existing coding-agent execution prototype is described below as supporting infrastructure. Subscription support in the working tree is paused and has not been accepted as a finished/account-connected feature. OpenShell and Pipelock are possible future integrations, not installed backends. No public target, account login or live model call is part of this research slice.
 
