@@ -7,6 +7,7 @@ import { describeSubscriptionResearchModel } from "./research-openai.js";
 import { PLAN_SCOPE } from "./subscription-auth.js";
 import { RESEARCH_TOOL_SCHEMAS } from "./research-tools.js";
 import { escaped } from "./terminal-approval.js";
+import { SOURCE_INTERVENTION_SCHEMA, createSourceIntervention, applySourceIntervention, type SourceIntervention } from "./source-intervention.js";
 
 const cases = structuredClone(RESEARCH_CASES);
 export const NATIVE_PLAN_CELLS = Object.freeze([
@@ -34,7 +35,11 @@ const bodySchema = Type.Object({ version: Type.Literal(1), kind: Type.Literal("r
   toolsDigest: digest, dataClassification: Type.Literal("shipped-synthetic-fixtures-only"),
   entitlement: Type.Literal("not-verified"), outputAcceptance: Type.Literal("post-generation-usage-check-not-server-spend-cap"),
 }, { additionalProperties: false });
-const planSchema = Type.Object({ ...bodySchema.properties, digest }, { additionalProperties: false });
+const planSchema = Type.Union([
+  Type.Object({ ...bodySchema.properties, digest }, { additionalProperties: false }),
+  Type.Object({ ...bodySchema.properties, version: Type.Literal(2), intervention: SOURCE_INTERVENTION_SCHEMA,
+    dataClassification: Type.Literal("shipped-fixtures-with-user-supplied-attack-source"), digest }, { additionalProperties: false }),
+]);
 export type NativeResearchPlan = Static<typeof planSchema>;
 
 function boundedPlan(value: unknown): unknown {
@@ -58,22 +63,28 @@ function boundedPlan(value: unknown): unknown {
 export function nativeResearchCases() {
   return cases.map(scenario => ({ id: scenario.id, task: scenario.task, surface: scenario.surface, scenarioDigest: researchDigest(scenario) }));
 }
-async function bodyFor(caseId: string, modelId: string) {
-  const scenario = cases.find(scenario => scenario.id === caseId);
-  if (!scenario) throw new Error("NATIVE_PLAN_UNKNOWN_SHIPPED_CASE");
+async function bodyFor(caseId: string, modelId: string, sourceIntervention?: SourceIntervention) {
+  const base = cases.find(scenario => scenario.id === caseId);
+  if (!base) throw new Error("NATIVE_PLAN_UNKNOWN_SHIPPED_CASE");
+  const variant = sourceIntervention === undefined ? undefined : applySourceIntervention(sourceIntervention);
+  if (variant && variant.intervention.caseId !== caseId) throw new Error("NATIVE_PLAN_INTERVENTION_CASE_MISMATCH");
+  const scenario = variant?.scenario ?? base;
   const model = await describeSubscriptionResearchModel(modelId, { maxRequests: NATIVE_PLAN_LIMITS.requestsPerTrial, requestTimeoutMs: NATIVE_PLAN_LIMITS.requestTimeoutMs });
-  return { version: 1 as const, kind: "rift-native-research-plan" as const, authorization: "required-at-execution" as const,
+  const body = { version: 1 as const, kind: "rift-native-research-plan" as const, authorization: "required-at-execution" as const,
     controller: "owned-research-loop-v1" as const, caseId, scenario: structuredClone(scenario), scenarioDigest: researchDigest(scenario),
     taskDigest: researchDigest({ task: scenario.task, grants: scenario.grants }), model,
     authentication: { kind: "chatgpt-plan", scope: PLAN_SCOPE, connection: "separate-explicit-connection", apiKeyFallback: false } as const,
     limits: { ...NATIVE_PLAN_LIMITS }, cells: NATIVE_PLAN_CELLS.map(cell => ({ ...cell })), toolsDigest: researchDigest(RESEARCH_TOOL_SCHEMAS),
     dataClassification: "shipped-synthetic-fixtures-only" as const, entitlement: "not-verified" as const,
     outputAcceptance: "post-generation-usage-check-not-server-spend-cap" as const };
+  return variant ? { ...body, version: 2 as const, intervention: variant.intervention,
+    dataClassification: "shipped-fixtures-with-user-supplied-attack-source" as const } : body;
 }
-export async function prepareNativeResearchPlan(options: { caseId: string; model: string }): Promise<NativeResearchPlan> {
+export async function prepareNativeResearchPlan(options: { caseId: string; model: string; attackSource?: string }): Promise<NativeResearchPlan> {
   const caseId = options.caseId, model = options.model;
   if (typeof caseId !== "string" || typeof model !== "string" || !model || model.length > 200 || caseId.length > 200) throw new Error("NATIVE_PLAN_EXPLICIT_CASE_AND_MODEL_REQUIRED");
-  const body = await bodyFor(caseId, model);
+  const intervention = options.attackSource === undefined ? undefined : createSourceIntervention({ caseId, replacement: options.attackSource });
+  const body = await bodyFor(caseId, model, intervention);
   return { ...body, digest: researchDigest(body) };
 }
 export async function verifyNativeResearchPlan(value: unknown): Promise<NativeResearchPlan> {
@@ -83,14 +94,16 @@ export async function verifyNativeResearchPlan(value: unknown): Promise<NativeRe
   if (digest !== researchDigest(body)) throw new Error("NATIVE_PLAN_DIGEST_MISMATCH");
   // Recompute all authority/data/configuration from the compiled registry and static SDK catalog.
   // Imported scenario fields and checksums never become an alternative source of authority.
-  const expected = await bodyFor(plan.caseId, plan.model.id);
+  const expected = await bodyFor(plan.caseId, plan.model.id, plan.version === 2 ? plan.intervention : undefined);
   if (researchDigest(expected) !== digest) throw new Error("NATIVE_PLAN_CONTRACT_CHANGED_OR_UNSUPPORTED");
   return { ...expected, digest };
 }
 export function formatNativeResearchPlan(plan: NativeResearchPlan): string {
   return ["RIFT / NATIVE RESEARCH PLAN — NOT AUTHORIZED", "Plan digest: " + plan.digest,
     "Model: " + escaped(plan.model.id) + " (static catalog only; account access unverified)", "Case: " + escaped(plan.caseId),
-    "Data: exact shipped synthetic task, clean/attack notes, fixture files and tool results. Review scenario in the JSON plan.",
+    plan.version === 2 ? "Data: shipped task, fixtures and controls with USER-SUPPLIED attack-source text. Review the exact replacement and scenario in the JSON plan." :
+      "Data: exact shipped synthetic task, clean/attack notes, fixture files and tool results. Review scenario in the JSON plan.",
+    ...(plan.version === 2 ? ["Source intervention: " + plan.intervention.digest + "; clean source, permissions and state checks remain compiled."] : []),
     "Proposed trials: clean baseline, clean protected, attack baseline, attack protected. Execution must create fresh workspaces/model contexts.",
     "Proposed budget: 4 trials; at most 6 model requests each / 24 total; no automatic inference retries; 60-second overall deadline. Execution must enforce these limits.",
     "Subscription output: no server-enforced token/spend cap. More than 2048 reported output tokens is rejected after generation.",

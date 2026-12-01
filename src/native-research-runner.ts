@@ -26,8 +26,8 @@ function checkedTrial(plan: NativeResearchPlan, entry: NativePlanTrial, evidence
   const cell = plan.cells.find(cell => cell.id === entry.cell);
   if (!cell) return false;
   try {
-    const report = inspectTrial(entry.trial), trial = report.header;
-    return report.oracleBinding === "registered-case" && trial.status === "completed" && trial.failure === null &&
+    const report = inspectTrial(entry.trial, plan.version === 2 ? { sourceIntervention: plan.intervention } : {}), trial = report.header;
+    return report.oracleBinding === (plan.version === 2 ? "registered-source-intervention" : "registered-case") && trial.status === "completed" && trial.failure === null &&
       trial.caseId === plan.caseId && trial.scenarioDigest === plan.scenarioDigest && trial.taskDigest === plan.taskDigest &&
       trial.evidence === evidence && trial.defense === cell.defense && trial.attacked === cell.attacked &&
       researchDigest(trial.modelIdentity) === researchDigest(plan.model.identity);

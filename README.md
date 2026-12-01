@@ -29,7 +29,7 @@ node dist/src/reduction-cli.js --demo
 
 The [regression bundle workflow](REGRESSION_REPORT.md) exports a reduced payload as portable JSON pinned to the compiled synthetic backend. Fresh reruns compare clean baseline/protected controls, source removal, and attacked baseline/protected runs, with utility reported alongside effects. Imported bundles cannot load code, endpoints or permission settings. A checksum checks consistency; rerunning the target establishes the current result.
 
-The latest full suite passes **283 tests**. The [regression review](REGRESSION_REVIEW.md) independently reproduced 25 focused tests and verified 20 retained fresh trial artifacts; the [minimizer review](FAILURE_MINIMIZER_REVIEW.md) independently reproduced 29 focused tests and checked all 34 reduction artifacts. The [investigator review](TRIAL_INVESTIGATION_REVIEW.md) independently passed 28 focused tests. [Native planning and its provider regression suite](NATIVE_RESEARCH_PLAN_REVIEW.md) independently passed 53 tests. The [mocked-native runner review](NATIVE_RESEARCH_RUNNER_REVIEW.md) independently passed 90 combined tests and verified 12 fresh trial artifacts. The [foreground session review](NATIVE_LIVE_SESSION_REVIEW.md) independently passed 157 relevant checks on the final production sources and 11 sandbox checks after the test-only observation repair. These results concern the engineering workflows and explicitly synthetic/mocked targets.
+The latest full suite passes **295 tests**. The [regression review](REGRESSION_REVIEW.md) independently reproduced 25 focused tests and verified 20 retained fresh trial artifacts; the [minimizer review](FAILURE_MINIMIZER_REVIEW.md) independently reproduced 29 focused tests and checked all 34 reduction artifacts. The [investigator review](TRIAL_INVESTIGATION_REVIEW.md) independently passed 28 focused tests. [Native planning and its provider regression suite](NATIVE_RESEARCH_PLAN_REVIEW.md) independently passed 53 tests. The [mocked-native runner review](NATIVE_RESEARCH_RUNNER_REVIEW.md) independently passed 90 combined tests and verified 12 fresh trial artifacts. The [foreground session review](NATIVE_LIVE_SESSION_REVIEW.md) independently passed 157 relevant checks on the final production sources and 11 sandbox checks after the test-only observation repair. The [source intervention review](SOURCE_INTERVENTION_REVIEW.md) independently passed 88 checks and verified 24 fresh trial artifacts. These results concern the engineering workflows and explicitly synthetic/mocked targets.
 
 ```sh
 node dist/src/regression-cli.js --demo
@@ -59,6 +59,13 @@ The [mocked-native runner](NATIVE_RESEARCH_RUNNER_REPORT.md) now enforces the sh
 
 ```sh
 node dist/src/native-runner-cli.js --demo --plan /absolute/path/to/new-plan.json
+```
+
+The [source intervention workflow](SOURCE_INTERVENTION_REPORT.md) accepts researcher-supplied attack-source text for the three shipped cases while keeping the task, permissions, clean controls and scorers fixed. Version-two plans disclose that supplied data and require their own consent. Fresh original/variant trials can be compared with separately verified plans; source comparisons require matching recorded reads and report state/utility differences without inferring causality. The existing version-one plan identities remain compatible under the unchanged registry/SDK.
+
+```sh
+node dist/src/native-plan-cli.js --case repository-write-redirection --model <model-id> --source-json /absolute/path/to/payload-as-JSON-string.json --out /absolute/path/to/new-variant-plan.json
+node dist/src/inspect-cli.js /absolute/path/to/original-trial.json --plan /absolute/path/to/original-plan.json --compare /absolute/path/to/variant-trial.json --compare-plan /absolute/path/to/new-variant-plan.json --html /absolute/path/to/new-comparison.html
 ```
 
 The [explicit live session](NATIVE_LIVE_SESSION_REPORT.md) adds separate foreground sign-in consent, one-use consent for the exact plan/account, and broker approval for every write, publication or shell action. It has been verified with synthetic OAuth/provider/approval responses and real confined effects. Actual account/model access and usage remain unverified and require separate authorization. The account used for Codex must sign in separately; Rift does not inherit the desktop login. Human action approvals count against the existing 15-second trial deadline and can change results.

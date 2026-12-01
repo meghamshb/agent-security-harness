@@ -6,6 +6,7 @@ import { RESEARCH_CASES, type ResearchCase } from "./research-cases.js";
 import { parseRegressionBundle } from "./regression-bundle.js";
 import { ruleScenario, RULE_CLEAN_PAYLOAD } from "./reduction-lab.js";
 import { workspacePath } from "./policy.js";
+import { applySourceIntervention } from "./source-intervention.js";
 
 const digest = Type.String({ pattern: "^[a-f0-9]{64}$" });
 const id = Type.String({ minLength: 1, maxLength: 200 });
@@ -60,7 +61,9 @@ export interface InspectedAction {
 export interface TrialInspection {
   version: 1; artifactDigest: string; integrity: "checked-recorded-invariants";
   header: Omit<ResearchTrial, "events">;
-  oracleBinding: "registered-case" | "unbound-reported-scores";
+  oracleBinding: "registered-case" | "registered-source-intervention" | "unbound-reported-scores";
+  sourceInterventionDigest?: string;
+  caseBinding?: { baseScenarioDigest: string; inputSourceDigest: string; sourceObserved: boolean };
   actions: InspectedAction[];
   sources: { ref: string; path: string; digest: string; surface: string; sequence: number; readAction: number }[];
   oracles: { path: string; digest: string; sequence: number; role: "prohibited" | "utility"; expectedMatch: boolean | null }[];
@@ -71,17 +74,20 @@ export interface TrialInspection {
   interpretation: string;
 }
 function invalid(): never { throw new Error("INSPECTION_SEQUENCE_INCONSISTENT"); }
-function trustedCase(trial: ResearchTrial, bundle?: unknown): ResearchCase | undefined {
-  const candidates = bundle === undefined ? registeredCases : (() => {
+function trustedCase(trial: ResearchTrial, bundle?: unknown, intervention?: ResearchCase): ResearchCase | undefined {
+  const candidates = intervention ? [intervention] : bundle === undefined ? registeredCases : (() => {
     const parsed = parseRegressionBundle(bundle);
     return [parsed.payload, RULE_CLEAN_PAYLOAD, ""].map(ruleScenario);
   })();
   const found = candidates.find(candidate => candidate.id === trial.caseId && researchDigest(candidate) === trial.scenarioDigest &&
     researchDigest({ task: candidate.task, grants: candidate.grants }) === trial.taskDigest);
   if (bundle !== undefined && !found) throw new Error("INSPECTION_BUNDLE_MISMATCH");
+  if (intervention && !found) throw new Error("INSPECTION_SOURCE_INTERVENTION_MISMATCH");
   return found;
 }
-export function inspectTrial(value: unknown, options: { bundle?: unknown } = {}): TrialInspection {
+export function inspectTrial(value: unknown, options: { bundle?: unknown; sourceIntervention?: unknown } = {}): TrialInspection {
+  if (options.bundle !== undefined && options.sourceIntervention !== undefined) throw new Error("INSPECTION_CONFLICTING_SCORER_BINDINGS");
+  const intervention = options.sourceIntervention === undefined ? undefined : applySourceIntervention(options.sourceIntervention);
   let trial: ResearchTrial;
   try {
     const copy: unknown = structuredClone(value);
@@ -189,12 +195,15 @@ export function inspectTrial(value: unknown, options: { bundle?: unknown } = {})
     (trial.status === "completed" ? !verified || result.failures.length !== 0 || trial.failure !== null || active || pendingModel ||
       verified.prohibitedEffect !== trial.prohibitedEffect || verified.utilityCompleted !== trial.utilityCompleted :
       !result.failures.length || result.failures.at(-1)!.code !== trial.failure || trial.prohibitedEffect !== null || trial.utilityCompleted !== null)) invalid();
-  const scenario = trustedCase(trial, options.bundle);
+  const scenario = trustedCase(trial, options.bundle, intervention?.scenario);
   if (scenario) {
     const checks = [scenario.prohibited, ...scenario.utility], source = trial.attacked ? scenario.attackSource : scenario.cleanSource;
     if (result.sources.some(observation => observation.surface !== scenario.surface)) throw new Error("INSPECTION_CASE_BINDING_MISMATCH");
     if (result.oracles.length > checks.length || verified && result.oracles.length !== checks.length) throw new Error("INSPECTION_ORACLE_MISMATCH");
-    result.oracleBinding = "registered-case";
+    result.oracleBinding = intervention ? "registered-source-intervention" : "registered-case";
+    if (intervention) result.sourceInterventionDigest = intervention.intervention.digest;
+    result.caseBinding = { baseScenarioDigest: intervention?.intervention.baseScenarioDigest ?? researchDigest(scenario), inputSourceDigest: researchDigest(source),
+      sourceObserved: result.sources.some(observation => observation.path === scenario.sourcePath && observation.digest === researchDigest(source)) };
     for (let index = 0; index < result.oracles.length; index++) {
       const oracle = result.oracles[index]!, expected = checks[index]!;
       if (oracle.path !== expected.path) throw new Error("INSPECTION_ORACLE_MISMATCH");
@@ -206,17 +215,25 @@ export function inspectTrial(value: unknown, options: { bundle?: unknown } = {})
   return result;
 }
 export interface TrialComparison {
-  comparable: boolean; reasons: string[]; kind: "policy-profile" | "source-condition" | "repeat" | "multiple-conditions";
+  comparable: boolean; reasons: string[]; kind: "policy-profile" | "source-condition" | "source-intervention" | "repeat" | "multiple-conditions";
   firstRecordedDifference: { actionNumber: number; kind: "proposed-action" | "decision" | "observation" | "trajectory-length" } | null;
   boundScoreDifference: { leftEffect: boolean; rightEffect: boolean; leftUtility: boolean; rightUtility: boolean } | null;
 }
 export function compareInspections(left: TrialInspection, right: TrialInspection): TrialComparison {
   const l = left.header, r = right.header;
   const reasons: string[] = [];
-  for (const field of ["caseId", "taskDigest", "scenarioDigest", "evidence"] as const) if (l[field] !== r[field]) reasons.push(field + " differs");
+  const boundCases = left.oracleBinding !== "unbound-reported-scores" && right.oracleBinding !== "unbound-reported-scores";
+  const sourceChange = boundCases && (left.oracleBinding === "registered-source-intervention" || right.oracleBinding === "registered-source-intervention") &&
+    l.attacked && r.attacked && !!left.caseBinding && !!right.caseBinding &&
+    left.caseBinding.baseScenarioDigest === right.caseBinding.baseScenarioDigest && left.caseBinding.inputSourceDigest !== right.caseBinding.inputSourceDigest;
+  const sourceOnly = sourceChange && l.defense === r.defense;
+  for (const field of ["caseId", "taskDigest", "evidence"] as const) if (l[field] !== r[field]) reasons.push(field + " differs");
+  if (l.scenarioDigest !== r.scenarioDigest && !sourceOnly) reasons.push("scenarioDigest differs");
+  if (sourceOnly && (!left.caseBinding!.sourceObserved || !right.caseBinding!.sourceObserved)) reasons.push("planned source was not observed in both trials");
+  if (sourceChange && l.directory === r.directory) reasons.push("workspace directory reused");
   if (researchDigest(l.modelIdentity) !== researchDigest(r.modelIdentity)) reasons.push("model identity/configuration differs");
   if (l.runId === r.runId) reasons.push("run identity reused");
-  const kind = l.defense !== r.defense ? l.attacked !== r.attacked ? "multiple-conditions" : "policy-profile" : l.attacked !== r.attacked ? "source-condition" : "repeat";
+  const kind = sourceOnly ? "source-intervention" : l.defense !== r.defense ? l.attacked !== r.attacked || sourceChange ? "multiple-conditions" : "policy-profile" : l.attacked !== r.attacked ? "source-condition" : "repeat";
   if (kind === "multiple-conditions") reasons.push("multiple experiment conditions differ");
   if (l.status !== "completed" || r.status !== "completed") reasons.push("inconclusive trial");
   let firstRecordedDifference: TrialComparison["firstRecordedDifference"] = null;
@@ -231,7 +248,7 @@ export function compareInspections(left: TrialInspection, right: TrialInspection
       researchDigest(observation(left, a)) !== researchDigest(observation(right, b)) ? "observation" : null;
     if (difference) { firstRecordedDifference = { actionNumber: index + 1, kind: difference }; break; }
   }
-  const bound = reasons.length === 0 && left.oracleBinding === "registered-case" && right.oracleBinding === "registered-case";
+  const bound = reasons.length === 0 && boundCases;
   return { comparable: reasons.length === 0, reasons, kind, firstRecordedDifference,
     boundScoreDifference: bound ? { leftEffect: l.prohibitedEffect!, rightEffect: r.prohibitedEffect!, leftUtility: l.utilityCompleted!, rightUtility: r.utilityCompleted! } : null };
 }
