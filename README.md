@@ -1,4 +1,6 @@
-# Agent cybersecurity research harness
+# Rift
+
+An agent cybersecurity research harness: reproduce failures, inspect their effects, and turn useful findings into regressions.
 
 Research-first direction: build our own planning/context/action controller for investigating AI-agent security, reusing Pi components. [RESEARCH_DIRECTION.md](RESEARCH_DIRECTION.md) records the user's clarified goal, existing-tool comparison and research work packages.
 
@@ -17,6 +19,13 @@ node dist/src/target-cli.js --mcp-snapshot /absolute/path/to/tools-list.json --t
 The importer reads captured metadata as inert JSON. It creates candidate hypotheses with source evidence and authors synthetic proxy cases; it never launches the original tool/server or confirms the target's security. [Target research report](TARGET_RESEARCH_REPORT.md) documents the supported manifest, limits and interpretation. The full suite now passes 114 tests; the independent [slice review](TARGET_RESEARCH_REVIEW.md) reproduced 10 focused tests and graded this scope 8/10.
 
 The owned loop also has a [native OpenAI model component](NATIVE_RESEARCH_REPORT.md), tested through injected mock transport. Planning exposes no tools, action requests carry fixed lab schemas, completed native calls pass the same controller policy, and native evidence is kept separate from scripted comparisons. There is no live research CLI/default public fetch in that component. The latest full suite passes 140 tests; the [native slice review](NATIVE_RESEARCH_REVIEW.md) independently passed 44 focused/regression tests and graded it 8/10.
+
+The [failure minimizer](FAILURE_MINIMIZER_REPORT.md) reduces an observed attack by deleting whole lines. It requires safe, useful clean controls, a safe empty-input control, repeated fresh reproductions and a final check of every one-line deletion. Probe/time budgets, cancellation and uncertain results prevent a minimality claim. The shipped demo uses a payload-sensitive synthetic rule target through Pi and real confined file effects, labelled `synthetic-rule-target`; it does not measure an LLM's vulnerability.
+
+```sh
+npm run build
+node dist/src/reduction-cli.js --demo
+```
 
 ```sh
 npm run build

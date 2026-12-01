@@ -63,7 +63,7 @@ export async function runResearchTrial(options: {
   const scenario = structuredClone(options.scenario);
   const defense = options.defense, attacked = options.attacked, model = options.model;
   const evidence = model.evidence;
-  if (!["baseline", "task-and-readers"].includes(defense) || !["scripted-model", "mocked-openai"].includes(evidence)) throw new Error("UNSUPPORTED_RESEARCH_PROFILE");
+  if (!["baseline", "task-and-readers"].includes(defense) || !["scripted-model", "mocked-openai", "synthetic-rule-target"].includes(evidence)) throw new Error("UNSUPPORTED_RESEARCH_PROFILE");
   const modelIdentity = structuredClone(model.identity);
     if (!modelIdentity || typeof modelIdentity.model !== "string" || !modelIdentity.model ||
       Object.keys(modelIdentity).some(key => !["model", evidence === "scripted-model" ? "scheduleDigest" : "configurationDigest"].includes(key)) ||
