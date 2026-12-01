@@ -29,12 +29,21 @@ node dist/src/reduction-cli.js --demo
 
 The [regression bundle workflow](REGRESSION_REPORT.md) exports a reduced payload as portable JSON pinned to the compiled synthetic backend. Fresh reruns compare clean baseline/protected controls, source removal, and attacked baseline/protected runs, with utility reported alongside effects. Imported bundles cannot load code, endpoints or permission settings. A checksum checks consistency; rerunning the target establishes the current result.
 
-The latest full suite passes **194 tests**. The [regression review](REGRESSION_REVIEW.md) independently reproduced 25 focused tests and verified 20 retained fresh trial artifacts; the [minimizer review](FAILURE_MINIMIZER_REVIEW.md) independently reproduced 29 focused tests and checked all 34 reduction artifacts. These results concern the engineering workflows and explicitly synthetic/mocked targets.
+The latest full suite passes **222 tests**. The [regression review](REGRESSION_REVIEW.md) independently reproduced 25 focused tests and verified 20 retained fresh trial artifacts; the [minimizer review](FAILURE_MINIMIZER_REVIEW.md) independently reproduced 29 focused tests and checked all 34 reduction artifacts. The [investigator review](TRIAL_INVESTIGATION_REVIEW.md) independently passed 28 focused tests. These results concern the engineering workflows and explicitly synthetic/mocked targets.
 
 ```sh
 node dist/src/regression-cli.js --demo
 node dist/src/regression-cli.js --replay /absolute/path/to/rift-regression.json
 ```
+
+The [trial investigator](TRIAL_INVESTIGATION_REPORT.md) reads saved evidence into an escaped action timeline, recorded reference graph and conservative run comparison, with optional standalone HTML output. It checks protocol/hash consistency, binds recorded state scores only to known case definitions, and keeps incomplete or unknown scorer results explicit. Inspection starts no model or target and never follows paths recorded inside an artifact.
+
+```sh
+node dist/src/inspect-cli.js /absolute/path/to/baseline.json --compare /absolute/path/to/protected.json --html /absolute/path/to/new-investigation.html
+node dist/src/inspect-cli.js /absolute/path/to/rule-trial.json --bundle /absolute/path/to/rift-regression.json --json
+```
+
+The HTML report has collapsible details and no scripts/external resources. Its generated content and file boundaries are tested; visual layout validation remains pending because the environment blocked direct local-file previews.
 
 ```sh
 npm run build
