@@ -8,6 +8,13 @@ import { DEFAULT_POLICY } from "../src/policy.js";
 import { MAX_OUTPUT } from "../src/sandbox.js";
 import { withClient, until, descendants, stopped } from "./helpers.js";
 
+async function ticksStarted(directory: string): Promise<boolean> {
+  // The fixed test command writes this marker after its worker shell starts.
+  // Establish readiness before a large /proc snapshot can miss newly created PIDs.
+  try { return (await readFile(join(directory, "workspace", "ticks"))).length > 0; }
+  catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return false; throw error; }
+}
+
 test("already-aborted requests never reach the service, spend budget or produce effects", { timeout: 15_000 }, async () => {
   await withClient(async client => {
     const abort = new AbortController(); abort.abort();
@@ -122,6 +129,7 @@ test("cancellation kills descendants and settles only after workspace writes sto
   await withClient(async client => {
     const abort = new AbortController();
     const job = client.request("exec", { command: "(while :; do printf x >> ticks; /usr/bin/sleep 0.02; done) & wait" }, abort.signal);
+    await until(() => ticksStarted(client.directory));
     await until(async () => (await descendants(client.process.pid!)).length >= 3);
     await delay(100);
     const pids = await descendants(client.process.pid!);
@@ -138,6 +146,7 @@ test("cancellation kills descendants and settles only after workspace writes sto
 test("service crash reports unknown, kills workers and a fresh service never repeats the prior request", { timeout: 15_000 }, async () => {
   await withClient(async client => {
     const job = client.request("exec", { command: "(while :; do printf x >> ticks; /usr/bin/sleep 0.02; done) & wait" });
+    await until(() => ticksStarted(client.directory));
     await until(async () => (await descendants(client.process.pid!)).length >= 3);
     const pids = await descendants(client.process.pid!);
     client.process.kill("SIGKILL");

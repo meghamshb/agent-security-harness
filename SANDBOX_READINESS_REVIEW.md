@@ -1,0 +1,9 @@
+# Sandbox test readiness repair
+
+The bounded-search release initially passed 310/311 checks. Its only failure was `CONDITION_TIMEOUT` at the cancellation test's initial descendant observation, before cancellation was triggered. The unchanged isolated test subsequently passed. A diagnostic run on this host observed 27,177 process entries: an initial snapshot took 1,912 ms and found two descendants; a second took 1,491 ms and found four. The first PID-list snapshot can precede worker startup and consume the setup polling window. This evidence concerns setup observation, not a demonstrated production cancellation defect.
+
+The cancellation and crash tests now wait for their fixed command's first nonempty task-owned `workspace/ticks` write before taking the process snapshot. Missing markers are polled; other I/O errors propagate. The existing descendant threshold, timeouts, command, captured-PID stopped checks, result-state assertions and post-cancellation write-quiescence checks remain unchanged. Production code, shared process helpers and configuration are untouched.
+
+The lead passed typecheck and all 11 sandbox tests. The existing read-only reviewer independently passed typecheck and 11/11 sandbox tests, without failures, skips or cancellations, and approved the scoped test-only merge at **9/10**, with no actionable findings. The recursive source/test/package/lock/TypeScript-configuration fingerprint covers 75 entries and is `25f3d4631321df0be6c16cf332d6a662e714339f1a9b4e4d5a3d1ee724c64b77`; documentation is excluded.
+
+These checks are focused validation of the test repair. The attack-search feature still requires its full-suite rerun on this baseline. No host cleanup or sandbox-policy changes were performed, and the change does not remove accumulated host process entries or guarantee test timing on arbitrary hosts.
