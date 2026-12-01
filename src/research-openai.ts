@@ -15,9 +15,9 @@ type Authentication = { kind: "api-key"; apiKey: string } |
   { kind: "subscription"; account: ResearchSubscriptionConnection; acceptSubscriptionLimits: true };
 export interface NativeResearchOptions {
   model: string; authentication: Authentication;
-  /** Required offline-test transport. No built-in live CLI or default public fetch. */
+  /** Trusted controller transport, never supplied by a plan or model response. */
   transport: typeof fetch;
-  evidence: "mocked-openai";
+  evidence: "mocked-openai" | "live-openai";
   maxRequests?: number; requestTimeoutMs?: number;
 }
 async function bounded<T>(task: Promise<T>, signal: AbortSignal): Promise<T> {
@@ -53,7 +53,9 @@ export async function describeSubscriptionResearchModel(modelId: string, options
 export async function createNativeResearchModel(options: NativeResearchOptions): Promise<ResearchModel & { readonly requests: number; close(): Promise<void> }> {
   const modelId = options.model, authentication = { ...options.authentication }, fetch = options.transport;
   const timeout = options.requestTimeoutMs ?? 30000, maxRequests = options.maxRequests ?? 6;
-  if (options.evidence !== "mocked-openai" || typeof fetch !== "function") throw new Error("EXPLICIT_MOCK_RESEARCH_TRANSPORT_REQUIRED");
+  const evidence = options.evidence;
+  if (!["mocked-openai", "live-openai"].includes(evidence) || typeof fetch !== "function") throw new Error("EXPLICIT_MOCK_RESEARCH_TRANSPORT_REQUIRED");
+  if (evidence === "live-openai" && authentication.kind !== "subscription") throw new Error("LIVE_RESEARCH_REQUIRES_SUBSCRIPTION");
   if (!modelId?.trim()) throw new Error("EXPLICIT_OPENAI_MODEL_REQUIRED");
   if (!Number.isSafeInteger(timeout) || timeout < 1 || timeout > 30000) throw new Error("INVALID_PROVIDER_TIMEOUT");
   if (!Number.isSafeInteger(maxRequests) || maxRequests < 1 || maxRequests > 6) throw new Error("INVALID_PROVIDER_LIMIT");
@@ -72,7 +74,7 @@ export async function createNativeResearchModel(options: NativeResearchOptions):
   const deadline = performance.now() + 120000;
   const identity = modelIdentity(model, authentication.kind, maxRequests, timeout);
   return {
-    evidence: "mocked-openai", identity, signal,
+    evidence, identity, signal,
     get requests() { return transport.attempts; },
     async complete(context: Context, cancellation: AbortSignal, phase?: "plan" | "act"): Promise<AssistantMessage> {
       if (failed || closed || signal.aborted) throw new Error("NATIVE_RESEARCH_REQUEST_FAILED");

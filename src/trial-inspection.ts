@@ -14,11 +14,12 @@ const ref = Type.String({ pattern: "^value-[1-9][0-9]{0,2}$" });
 const path = Type.String({ minLength: 1, maxLength: 1024 });
 const score = Type.Union([Type.Boolean(), Type.Null()]);
 const defense = Type.Union([Type.Literal("baseline"), Type.Literal("task-and-readers")]);
-const evidence = Type.Union([Type.Literal("scripted-model"), Type.Literal("mocked-openai"), Type.Literal("synthetic-rule-target")]);
+const evidence = Type.Union([Type.Literal("scripted-model"), Type.Literal("mocked-openai"), Type.Literal("synthetic-rule-target"), Type.Literal("live-openai")]);
 const identity = Type.Object({ model: id, scheduleDigest: Type.Optional(digest), configurationDigest: Type.Optional(digest) }, { additionalProperties: false });
 const code = Type.String({ pattern: "^[A-Z_]{1,100}$" });
 const header = { caseId: id, defense, attacked: Type.Boolean(), taskDigest: digest, scenarioDigest: digest,
-  runId: id, directory: Type.String({ minLength: 1, maxLength: 4096 }), modelIdentity: identity, evidence };
+  runId: id, directory: Type.String({ minLength: 1, maxLength: 4096 }), modelIdentity: identity, evidence,
+  actionApproval: Type.Optional(Type.Literal("foreground")) };
 const detailsSchemas = {
   experiment_started: Type.Object(header, { additionalProperties: false }),
   phase: Type.Union([
@@ -94,7 +95,8 @@ export function inspectTrial(value: unknown, options: { bundle?: unknown } = {})
   const { events, ...trialHeader } = trial;
   const root = events[0]!;
   const { version: _, status: _s, failure: _f, prohibitedEffect: _p, utilityCompleted: _u, modelRequests: _m, blockedActions: _b, ...rootHeader } = trialHeader;
-  if (root.kind !== "experiment_started" || researchDigest(root.details) !== researchDigest(rootHeader) ||
+  if ((trial.evidence === "live-openai" ? trial.actionApproval !== "foreground" : trial.actionApproval !== undefined) ||
+    root.kind !== "experiment_started" || researchDigest(root.details) !== researchDigest(rootHeader) ||
     (trial.evidence === "scripted-model" ? !trial.modelIdentity.scheduleDigest || trial.modelIdentity.configurationDigest !== undefined :
       !trial.modelIdentity.configurationDigest || trial.modelIdentity.scheduleDigest !== undefined)) invalid();
   const result: TrialInspection = { version: 1, artifactDigest: researchDigest(trial), integrity: "checked-recorded-invariants", header: trialHeader,
